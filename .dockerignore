@@ -1,0 +1,5 @@
+*
+!appglue
+!deploy/Dockerfile
+!requirements.txt
+**/__pycache__

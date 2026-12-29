@@ -1,0 +1,19 @@
+{% macro mark(rank) %}<span class="mark {{ rank|replace(' ', '-') }}">{{ LABEL[rank] }}</span>{% endmacro %}
+
+{% macro bar(app) %}{% set parts = strip(app) %}{% if parts -%}
+<svg class="strip" viewBox="0 0 220 14" width="220" height="14" role="img" aria-label="
+{%- for p in parts %}{{ p.n }} {{ {'act':'need action now','soon':'to fix soon','plan':'to plan','low':'low priority','fine':'with nothing found','unseen':'not looked up'}[p.kind] }}{{ ', ' if not loop.last }}{% endfor %}">
+{%- for p in parts %}<rect class="s-{{ p.kind }}" x="{{ p.x }}" y="0" width="{{ p.w }}" height="14"/>{% endfor -%}
+</svg>{% endif %}{% endmacro %}
+
+{% macro prompt(text, id, label) %}
+<div class="prompt">
+  <button type="button" class="copy" data-copy="{{ id }}">{{ label }}</button>
+  <details><summary>Read it first</summary><pre id="{{ id }}" tabindex="0">{{ text }}</pre></details>
+</div>{% endmacro %}
+
+{% macro goal(r) %}{% if r.upgrade_to %}Upgrade to <b>{{ r.upgrade_to }}</b>{% if r.major_jump %} <span class="note">major version, expect changes</span>{% endif %}
+{%- elif r.partial_fix %}No clean version yet. <b>{{ r.partial_fix.version }}</b> is the best step and leaves {{ r.partial_fix.flaws_left }} flaw{{ 's' if r.partial_fix.flaws_left != 1 }}
+{%- else %}No fix yet{% endif %}{% endmacro %}
+
+{% macro say(m) %}<span class="mark {{ m[0] }}">{{ {'clear': 'Ready', 'plan': 'In progress', 'act': 'Problem', 'incomplete': 'Not set up'}[m[0]] }}</span> {{ m[1] }}{% endmacro %}

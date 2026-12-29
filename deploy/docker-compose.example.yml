@@ -1,0 +1,23 @@
+# The site only, for a server; helpers on other computers send their scans. For everything in one container, use ../compose.yaml.
+# Copy to docker-compose.yml. ./config is optional: it holds appglue.toml and alert_url, readable by uid 10001.
+services:
+  appglue:
+    container_name: appglue
+    build: .
+    image: appglue:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8788:8787"   # use the server's LAN address here, never 0.0.0.0
+    environment:
+      - TZ=UTC
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}

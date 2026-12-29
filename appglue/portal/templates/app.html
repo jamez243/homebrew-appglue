@@ -1,0 +1,108 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}{% import "_code.html" as c with context %}
+{% block title %}{{ a.title }}{% endblock %}
+{% macro leaf(i, name) %}<a href="{{ pkg_url(i.p) }}">{{ name }} <span class="v">{{ i.p.version }}</span></a>{% if i.rank %} {{ b.mark(i.rank) }}{% endif %}{% if not i.p.public %} <span class="note">not looked up</span>{% endif %}{% endmacro %}
+{% macro node(n) %}<li>
+  {%- if n.kids %}<details{% if n.below in ('act','soon') %} open{% endif %}><summary>{% if n['items'] %}{% for i in n['items'] %}{{ leaf(i, n.name) }} {% endfor %}{% else %}{{ n.name }}{% endif %}
+  <small>brings {{ n.size }}</small>{% if n.below and n.below != n.own %}<span class="dot {{ n.below }}" title="Contains: {{ LABEL[n.below] }}"></span>{% endif %}</summary>
+  <ul>{% for k in n.kids %}{{ node(k) }}{% endfor %}</ul></details>
+  {%- else %}{% for i in n['items'] %}{{ leaf(i, n.name) }} {% endfor %}{% endif %}</li>{% endmacro %}
+{% block main %}
+<p class="back"><a href="/">All apps</a></p>
+<div class="title"><h1>{{ a.title }}</h1>{{ b.mark(a.status) }}</div>
+<p class="lead">{{ MEANING[a.status] }}</p>
+
+<dl class="facts">
+  <div><dt>What it does</dt><dd>{% if a.about.does %}{{ a.about.does }}{% else %}<a href="#label">Add a note</a>{% endif %}</dd></div>
+  <div><dt>What it touches</dt><dd>{% if a.about.touches %}{{ a.about.touches }}{% else %}<a href="#label">Add a note</a>{% endif %}</dd></div>
+  <div><dt>Project</dt><dd>{{ a.name }}</dd></div>
+  <div><dt>Folder</dt><dd>{{ a.path }}</dd></div>
+  <div><dt>Built with</dt><dd>{% if a.label.agents %}{{ a.label.agents|join(', ') }} <small>set by you{% if a.agents %}; the scan found {{ a.agents|join(', ') }}{% endif %}</small>{% else %}{% for k, w in a.agents.items() %}{{ k }} <small>from {{ w|join(' and ') }}</small>{{ ', ' if not loop.last }}{% else %}Unknown{% endfor %}{% endif %}</dd></div>
+  {% if a.facts %}
+  <div><dt>Code history</dt><dd>{% for r in a.facts.repos[:4] %}<span class="line">{{ r.remote or 'Local git repo with no remote' }}{% if r.last_commit %}, last commit {{ r.last_commit[:10] }}{% endif %}{% if r.uncommitted %}, <b>{{ r.uncommitted }} uncommitted change{{ 's' if r.uncommitted != 1 }}</b>{% endif %}</span>{% else %}<b>Not in git</b>, so changes cannot be undone{% endfor %}</dd></div>
+  <div><dt>Reachable from</dt><dd>{% set where = {'lan': 'Home network', 'internet': 'Internet', 'local': 'This computer only'}.get(a.exposure) %}{% if where %}{{ where }}{% else %}<a href="#label">Not set</a>{% endif %}</dd></div>
+  {% if a.facts.notes %}<div><dt>Notes</dt><dd>{{ a.facts.notes }}</dd></div>{% endif %}
+  {% endif %}
+  {% if many and a.computer_name %}<div><dt>Computer</dt><dd>{{ a.computer_name }}</dd></div>{% endif %}
+  <div><dt>Packages</dt><dd>{{ b.bar(a) }} {{ a.looked_up }} of {{ a.packages }} looked up</dd></div>
+</dl>
+<form method="post" action="/label" class="inline label" id="label"><input type="hidden" name="app_name" value="{{ a.name }}">
+  <label class="wide">App name <input name="title" value="{{ a.label.title or plain }}" maxlength="80"></label>
+  <label class="wide">Built with <input name="agents" value="{{ a.built_with|join(', ') }}" maxlength="420" list="agents" placeholder="Claude, Codex"></label>
+  <label class="wide">What it does <textarea name="does" rows="2" maxlength="500">{{ a.about.does }}</textarea></label>
+  <label class="wide">What it touches <textarea name="touches" rows="2" maxlength="500" placeholder="Servers, scheduled tasks, other apps">{{ a.about.touches }}</textarea></label>
+  <label>Reachable from <select name="exposure"><option value="">Not set</option>{% for k, v in (('local', 'This computer only'), ('lan', 'Home network'), ('internet', 'Internet')) %}<option value="{{ k }}"{% if a.exposure == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <datalist id="agents">{% for x in agents %}<option value="{{ x }}">{% endfor %}</datalist>
+  <button>Save</button>
+  <p class="fine">Separate tools with commas. Clear a box to go back to what the scan found. Your folder is not renamed. For an app open to the internet, moderate flaws rank higher.</p></form>
+{% if can_leave %}<form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ a.computer }}"><input type="hidden" name="what" value="leave"><input type="hidden" name="value" value="{{ a.path }}"><input type="hidden" name="back" value="apps">
+  <button class="quiet">Leave this app out</button> <span class="fine">It disappears from AppGlue. Your files stay. Bring it back under <a href="/folders">Folders</a>.</span></form>{% endif %}
+
+{% if a.affected %}
+<section aria-labelledby="fix">
+  <div class="head"><h2 id="fix">What to fix</h2>{% if prompt %}{{ b.prompt(prompt, 'p-all', 'Copy fix prompt for ' ~ (todo|length) ~ ' package' ~ ('s' if todo|length != 1 else '')) }}{% endif %}</div>
+  {% if prompt %}<p class="fine">Covers everything marked Act now or Fix soon. Paste it into Claude, Codex or another coding agent.</p>{% endif %}
+  {% for group in (a.affected|rejectattr('rank', 'equalto', 'low')|list, a.affected|selectattr('rank', 'equalto', 'low')|list) if group %}
+  {% if loop.index0 or group[0].rank == 'low' %}<details class="lows"><summary>{{ group|length }} low priority</summary>{% endif %}
+  <ul class="fixes">
+  {% for r in group %}<li>
+    {{ b.mark(r.rank) }}
+    <div><a class="what" href="{{ pkg_url(r) }}">{{ r.name }} <span>{{ r.version }}</span></a> <span class="to">{{ b.goal(r) }}</span>
+    <small>{{ r.flaws|length }} flaw{{ 's' if r.flaws|length != 1 }}, in {{ 'the main folder' if r.component == '.' else r.component }}{% if r.via %}, pulled in by {{ r.via|join(' > ') }}{% endif %}{% if not r.ships %}, build tool only{% endif %}</small>
+    <p>{{ r.flaws[0].risk or r.flaws[0].summary }}</p></div>
+  </li>{% endfor %}
+  </ul>
+  {% if group[0].rank == 'low' %}</details>{% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if a.facts %}
+<section aria-labelledby="code"><h2 id="code">Where the code is kept</h2>
+{% if not repos %}<p>This app is not in git, so there are no commits to copy. A coding agent can put it under git for you. This prompt makes it check for secrets and ask before it commits.</p>
+{{ b.prompt(git_prompt, 'p-git', 'Copy prompt to set up git') }}
+{% elif not homes %}<p>No code home is set up yet. <a href="/settings#homes">Add Forgejo, GitHub or another Git server</a>.</p>
+{% else %}<p class="fine">Sync copies commits only. It never commits, overwrites or deletes anything, and it stops if new commits seem to hold a secret.</p>{% endif %}
+{% for r in repos if homes %}
+<article class="flaw">
+  <h3>{{ r.path }}</h3>
+  {{ c.folders(r, True) }}
+  {% if r.uncommitted %}<p><b>{{ r.uncommitted }} file{{ 's are' if r.uncommitted != 1 else ' is' }} not committed</b>, so {{ 'they' if r.uncommitted != 1 else 'it' }} will not be copied.</p>{% endif %}
+  {% for k in r.copies %}
+  <p>{{ c.state(k) }} {% if k.link %}<a href="{{ k.link }}" rel="noreferrer" target="_blank">{{ k.home.label }}</a>{% else %}{{ k.home.label }}{% endif %}{% if k.result %}: {{ k.result.text }} <small>{{ ago(k.result.at) }}</small>{% endif %}</p>
+  {% if k.result and k.result.findings %}
+  <details open><summary>{{ k.result.findings|length }} place{{ 's' if k.result.findings|length != 1 }} to check</summary>
+  <ul class="tree">{% for f in k.result.findings[:100] %}<li>{{ f.path }}{% if f.line %}, line {{ f.line }}{% endif %}: {{ f.kind }} <small>commit {{ f.commit }}</small></li>{% endfor %}</ul>
+  {% if k.result.findings|length > 100 %}<p class="fine">And {{ k.result.findings|length - 100 }} more. Fix the pattern behind these first.</p>
+  {% else %}<p class="fine">If one is real, change that password or key and take it out of the history. If none are, allow them.</p>
+  <form method="post" action="/sync/allow"><input type="hidden" name="app_name" value="{{ a.name }}"><input type="hidden" name="repo" value="{{ r.path }}"><input type="hidden" name="home" value="{{ k.home.key }}"><input type="hidden" name="at" value="{{ k.result.at }}">
+  <button class="quiet">None are secrets, allow these</button></form>{% endif %}</details>{% endif %}
+  {% endfor %}
+  {{ c.sync_form(a.name, r, homes) }}
+</article>
+{% endfor %}
+</section>
+{% endif %}
+
+{% if a.gaps %}
+<section aria-labelledby="gaps"><h2 id="gaps">Blind spots</h2>
+  <p class="fine">AppGlue could not check these, so a flaw could hide here.</p>
+  <ul class="gaps">{% for g in a.gaps %}<li>{{ g }}</li>{% endfor %}</ul></section>
+{% endif %}
+
+{% if a.marked %}
+<section aria-labelledby="marked"><h2 id="marked">Marked not affected</h2>
+  <ul class="gaps">{% for m in a.marked %}<li><a href="{{ pkg_url(m.row) }}">{{ m.row.name }} {{ m.row.version }}</a>, {{ m.flaw.id }}: {{ m.mark.reason }} <small>until {{ m.mark.expires }}</small></li>{% endfor %}</ul></section>
+{% endif %}
+
+{% if tree %}
+<section aria-labelledby="parts"><h2 id="parts">All parts</h2>
+  <p class="fine">Open a package to see what it pulled in.</p>
+  {% for c in tree %}<details class="component"{% if tree|length == 1 or c.worst in ('act','soon') %} open{% endif %}>
+    <summary><b>{{ 'Main folder' if c.name == '.' else c.name }}</b> <small>{{ c.count }} packages</small>{% if c.worst %} {{ b.mark(c.worst) }}{% endif %}</summary>
+    <ul class="tree">{% for n in c.nodes %}{{ node(n) }}{% endfor %}</ul>
+    {% if c.loose %}<details class="loose"><summary>{{ c.loose|length }} with no known origin</summary>
+    <ul class="tree">{% for i in c.loose %}<li>{{ leaf(i, i.p.name) }}</li>{% endfor %}</ul></details>{% endif %}
+  </details>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

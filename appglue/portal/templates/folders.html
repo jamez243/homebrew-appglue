@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}
+{% block title %}Folders{% endblock %}
+{% macro act(c, what, value, label, quiet=True, kind='') %}<form method="post" action="/folders"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="{{ what }}"><input type="hidden" name="value" value="{{ value }}">{% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}<button class="plain" aria-label="{{ label }}: {{ value }}">{{ label }}</button></form>{% endmacro %}
+{% block main %}
+<h1>Folders</h1>
+<p class="lead">What AppGlue scans, and what it leaves alone. It reads these folders and never changes them.</p>
+{% for c in computers %}{% set s = c.settings or {'roots': [], 'hide': [], 'leave_out': [], 'private_packages': []} %}
+<section aria-labelledby="{{ c.id }}">
+  <div class="head"><h2 id="{{ c.id }}">{{ c.name }}</h2>
+    {% if s.roots %}<form method="post" action="/scan"><input type="hidden" name="computer" value="{{ c.id }}"><button class="quiet">Scan now</button></form>{% endif %}</div>
+  <p>{{ b.say(c.mark) }}{% if c.asked.scan %} <span class="note">Scan requested</span>{% endif %}</p>
+  {% if not c.version and not c.local and not c.state.at %}<p class="fine">Its folders appear here once it connects with AppGlue 0.3 or later.</p>{% else %}
+  <h3>Scan these folders</h3>
+  <ul class="gaps">{% for r in s.roots %}<li>{{ r.path }} <small>{{ 'one app' if r.kind == 'app' else 'each folder inside is an app' }}</small>
+    {%- if norm(r.path) in c.waiting %} <b>Waiting for approval on {{ c.name }}</b>{% elif c.missing.get(norm(r.path)) %} <b>{{ 'Not found' if 'not found' in c.missing[norm(r.path)] else 'Cannot be opened' }}</b>{% endif %}
+    {{ act(c, 'remove', r.path, 'Remove') }}</li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+  <form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="add">
+    <label class="wide">Folder on {{ c.name }} <input name="value" maxlength="1000" placeholder="{{ 'C:\\Projects' if (s.roots and ':' in s.roots[0].path) else '/home/me/projects' }}" required></label>
+    <label>It holds <select name="kind"><option value="folder-of-apps">Many apps, one per folder</option><option value="app">One app</option></select></label>
+    <button>Add folder</button></form>
+  {% if not c.local %}<p class="fine">A folder outside the ones already approved must be allowed on {{ c.name }} itself: run <code>appglue approve</code> there.</p>{% endif %}
+
+  <h3>Leave these out</h3>
+  <ul class="gaps">{% for p in s.leave_out %}<li>{{ p }} {{ act(c, 'bring', p, 'Bring back') }}</li>{% else %}<li>No folder is left out by path. You can also leave out an app from its own page.</li>{% endfor %}</ul>
+  <form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="leave">
+    <label class="wide">Folder to leave out <input name="value" maxlength="1000" required></label><button>Leave out</button></form>
+
+  <h3>Leave out by name</h3>
+  <ul class="gaps">{% for r in c.rules %}<li><code>{{ r.text }}</code> <small>{% if r.hides %}leaves out {{ r.hides|length }}: {{ r.hides[:3]|join(', ') }}{% if r.hides|length > 3 %} and {{ r.hides|length - 3 }} more{% endif %}{% else %}no match among the top folders{% endif %}</small>
+    {{ act(c, 'unhide', r.text, 'Remove') }}</li>{% else %}<li>No name patterns.</li>{% endfor %}</ul>
+  <form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="hide">
+    <label class="wide">Name pattern, where * stands for anything <input name="value" maxlength="200" placeholder="*-old" required></label><button>Add pattern</button></form>
+
+  {% if c.others %}<details class="lows"><summary>{{ c.others|length }} other folder{{ 's were' if c.others|length != 1 else ' was' }} passed over</summary>
+  <ul class="gaps">{% for p in c.others %}<li>{{ p.path }} <small>{{ p.reason }}</small>{% if p.reason == 'matches a name pattern' %} {{ act(c, 'add', p.path, 'Bring back', kind='app') }}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+  <details class="lows"><summary>Private package names</summary>
+  <p class="fine">Names listed here are never sent to a lookup service. AppGlue already keeps back any package it cannot tie to a public source.</p>
+  <ul class="gaps">{% for p in s.private_packages %}<li><code>{{ p }}</code> {{ act(c, 'unprivate', p, 'Remove') }}</li>{% else %}<li>None.</li>{% endfor %}</ul>
+  <form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="private">
+    <label class="wide">Package name or pattern <input name="value" maxlength="200" placeholder="@mycompany/*" required></label><button>Add name</button></form></details>
+  {% endif %}
+</section>
+{% else %}<section><p>No computer sends scans here yet. <a href="/settings#computers">Connect one</a>.</p></section>{% endfor %}
+{% endblock %}

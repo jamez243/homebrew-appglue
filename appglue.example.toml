@@ -1,0 +1,39 @@
+# You do not need this file: AppGlue keeps its settings on the site.
+# It is for command-line use, for a few facts the site does not ask for, and for older installs. Copy it to appglue.toml.
+# Folders, patterns and code homes are handed to the site on first contact. After that, change them there.
+
+# Folder names to leave out, as patterns. Hidden folders are listed in data/inventory.json.
+hide = ["*backup*", "*rollback*", "*-old", "archive"]
+
+# Package names that must never be sent to a lookup service.
+private_packages = []
+
+# Each folder inside a "folder-of-apps" is one app. An "app" root is itself one app.
+[[roots]]
+path = 'C:\Projects'
+kind = "folder-of-apps"
+
+[[roots]]
+path = 'D:\my-app'
+kind = "app"
+
+# Only for sending scans to a portal on another computer. See README.md.
+# [portal]
+# url = "https://appglue.example.lan"
+# token_file = 'C:\path\to\token.txt'
+
+# Places your code may be copied to. See README.md.
+# [homes.forgejo]
+# label = "Forgejo"
+# url = "ssh://git@server:2222/me"
+# creates_repos = true
+
+# Optional facts AppGlue cannot find by itself.
+# [apps."my-app"]
+# agents = ["Codex"]
+# exposure = "lan"            # local, lan or internet
+# python_env = 'C:\envs\my-app'       # its own environment, kept elsewhere
+# shared_python = 'C:\Python313'       # a Python several apps use: only the parts this app needs are listed
+# hand_written = true                  # the dist or build folder is the source: no build tool made it
+# hidden = false
+# notes = "Runs on the server"

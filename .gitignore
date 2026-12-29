@@ -1,0 +1,6 @@
+__pycache__/
+data/
+appglue.toml
+*.egg-info/
+.venv/
+.env

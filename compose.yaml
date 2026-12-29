@@ -1,0 +1,35 @@
+# AppGlue in one container: it scans, checks, syncs and serves the site.
+#   APPGLUE_CODE=/path/to/your/projects docker compose up -d --build
+#   docker compose logs appglue        <- prints the link for your first sign-in
+# Or put these in a file called .env next to this one:
+#   APPGLUE_CODE   the folder that holds your apps (needed)
+#   APPGLUE_UID    your user number, so the container can read your files (default 1000; run: id -u)
+#   APPGLUE_LISTEN address and port on this computer (default 127.0.0.1:8787, so only this computer can open it)
+name: appglue
+services:
+  appglue:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        UID: "${APPGLUE_UID:-1000}"
+    image: appglue:local
+    command: ["start", "--host", "0.0.0.0"]
+    restart: unless-stopped
+    ports:
+      - "${APPGLUE_LISTEN:-127.0.0.1:8787}:8787"
+    environment:
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - data:/data
+      - "${APPGLUE_CODE:?Set APPGLUE_CODE to the folder that holds your apps}:/code:ro"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  data:
