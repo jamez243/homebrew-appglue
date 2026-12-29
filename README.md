@@ -4,6 +4,10 @@ Lists what your homemade apps are made of and tells you when a part has a known 
 
 It is not related to the Homebrew package manager.
 
+![The Apps page with five sample apps, the one under attack first](docs/apps.png)
+
+The pictures here show made-up sample apps.
+
 ## Install
 
 Get the code first, then pick one way.
@@ -45,6 +49,9 @@ If the site has no apps of its own, run `appglue portal` in place of `appglue st
 ## Use
 
 - **Apps** lists every app, worst first. Open one to see its parts, their known flaws, and a prompt for your coding agent to fix them. You can also rename the app, change its Built with list, note what it does and touches, say where it can be reached from, or leave it out.
+
+  ![What to fix in one app: each unsafe package, the version to move to, and what the flaw allows](docs/what-to-fix.png)
+
 - **Folders** holds what is scanned and what is left out, by path or by name pattern.
 - **Code** shows where each app's code is kept. Choose a copy under Sync to.
 - **Settings** has alerts, code homes, computers and the site's address.
@@ -66,6 +73,8 @@ On another computer, the helper asks before it scans a new folder or sends code 
 ### Keep copies of your code
 
 Under Settings, Code homes, choose where copies go:
+
+![The page that installs Forgejo with one button](docs/code-homes.png)
 
 - **Your own Git server.** Press **Install the latest Forgejo here**. AppGlue downloads Forgejo, starts it, makes your account and connects to it. This needs Docker, and AppGlue must run directly on that computer. If AppGlue itself runs in Docker, or you want Forgejo on another computer, the same page gives you a Compose file and the commands.
 - **GitHub.** Give your user name and add the key that AppGlue shows.
