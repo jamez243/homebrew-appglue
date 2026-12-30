@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}
+{% block title %}Set up{% endblock %}
+{% block main %}
+<h1>Set up AppGlue</h1>
+<p class="lead">Choose where your apps are. Everything else can wait, and you can change it all later.</p>
+{% if near %}
+<section aria-labelledby="here"><h2 id="here">Apps on {{ 'this container' if docker else 'this computer' }}</h2>
+  {% if docker %}<p>The container sees only the folders you mounted. The example file mounts your code at <code>/code</code>.</p>
+  {% else %}<p>Pick a folder that holds your projects. AppGlue reads it and never changes it.</p>{% endif %}
+  {% if near.settings and near.settings.roots %}<ul class="gaps">{% for r in near.settings.roots %}<li>{{ r.path }} <small>{{ 'one app' if r.kind == 'app' else 'each folder inside is an app' }}</small></li>{% endfor %}</ul>
+  <p>{{ b.say(near.mark) }}</p>{% endif %}
+  {% for p in likely %}<form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ near.id }}"><input type="hidden" name="what" value="add"><input type="hidden" name="back" value="welcome"><input type="hidden" name="value" value="{{ p }}"><button class="quiet">Scan {{ p }}</button></form>{% endfor %}
+  <form method="post" action="/folders" class="inline"><input type="hidden" name="computer" value="{{ near.id }}"><input type="hidden" name="what" value="add"><input type="hidden" name="back" value="welcome">
+    <label class="wide">Another folder <input name="value" maxlength="1000" required></label>
+    <label>It holds <select name="kind"><option value="folder-of-apps">Many apps, one per folder</option><option value="app">One app</option></select></label>
+    <button>Add folder</button></form></section>
+{% endif %}
+<section aria-labelledby="far"><h2 id="far">Apps on {{ 'another' if near else 'a' }} computer</h2>
+  <p>A small helper on that computer scans its folders and sends the results here. <a href="/settings#computers">Connect a computer</a>.</p></section>
+<section aria-labelledby="more"><h2 id="more">When you are ready</h2>
+  <ul class="gaps"><li><a href="/forgejo">Keep a second copy of your code</a>: install Forgejo, a private Git server of your own, or use GitHub</li>
+  <li><a href="/settings#messages">Get a message</a> on your phone, in Discord, Slack, Telegram or elsewhere when a part of your apps becomes unsafe{% if alerts %} <small>on</small>{% endif %}</li></ul></section>
+<p><a class="button" href="/">See your apps</a></p>
+{% endblock %}

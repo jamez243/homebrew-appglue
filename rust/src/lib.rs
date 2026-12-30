@@ -1,0 +1,24 @@
+//! What are my apps made of, and is any of it unsafe?
+pub mod alerts;
+pub mod clean;
+pub mod cli;
+pub mod config;
+pub mod doc;
+pub mod forgejo;
+pub mod helper;
+pub mod inventory;
+pub mod lookup;
+pub mod near;
+pub mod notify;
+pub mod pages;
+pub mod prefs;
+pub mod readers;
+pub mod report;
+pub mod schedule;
+pub mod store;
+pub mod sync;
+pub mod types;
+pub mod util;
+pub mod versions;
+pub mod views;
+pub mod web;

@@ -1,0 +1,131 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}
+{% block title %}Settings{% endblock %}
+{% macro wanted(on) %}<fieldset><legend>Send</legend>{% for w in wants %}<label class="tick"><input type="checkbox" name="wants" value="{{ w[0] }}"{% if w[0] in on %} checked{% endif %}> {{ w[1] }}</label>{% endfor %}</fieldset>{% endmacro %}
+{% macro fields(kind, had, new) %}{% set keep = '' if new else ', only to change it' %}{% set must = ' required' if new else '' %}
+{% if kind == 'telegram' %}<label class="wide">Bot token{{ keep }} <input type="password" name="token" maxlength="150" autocomplete="off"{{ must }}></label>
+  <label>Chat <input name="chat" value="{{ had.chat or '' }}" maxlength="42" placeholder="Found for you"></label>
+  <label>Topic, for groups that have them <input name="topic" value="{{ had.topic or '' }}" maxlength="12" inputmode="numeric"></label>
+{% elif kind == 'ntfy' %}<label class="wide">Server <input name="server" value="{{ had.server or 'https://ntfy.sh' }}" maxlength="300" required></label>
+  <label>Topic{{ keep }} <input type="password" name="topic" maxlength="64" autocomplete="off"{{ must }}></label>
+  <label>Access token, if the topic needs one <input type="password" name="token" maxlength="200" autocomplete="off"></label>
+  {% if had.has_token %}<label class="tick"><input type="checkbox" name="no_token" value="1"> Forget the saved token</label>{% endif %}
+{% else %}<label class="wide">Webhook address{{ keep }} <input type="password" name="url" maxlength="1000" autocomplete="off"{{ must }}></label>
+{% if kind == 'webhook' %}<label>Extra header, if it needs one <input name="header" value="{{ had.header or '' }}" maxlength="60" placeholder="Authorization"></label>
+  <label>Header value{{ keep }} <input type="password" name="value" maxlength="1000" autocomplete="off"></label>
+  <label class="wide whole">Your own message format, as JSON <textarea name="body" rows="3" maxlength="4000" placeholder='{"text": "{title}: {message}"}'>{{ had.body or '' }}</textarea></label>{% endif %}{% endif %}{% endmacro %}
+{% set how = {
+  'homeassistant': 'In Home Assistant, make an automation with a Webhook trigger and copy its address here. The words arrive as <code>trigger.json.title</code> and <code>trigger.json.message</code>, so the automation decides which phone or speaker gets them.',
+  'discord': 'In Discord, open the settings of a channel, then Integrations, then Webhooks. Make one and copy its address here.',
+  'slack': 'Make an app at <a href="https://api.slack.com/apps" rel="noreferrer" target="_blank">api.slack.com/apps</a>, turn on Incoming Webhooks, add one to a channel and copy its address here.',
+  'telegram': 'In Telegram, write <code>/newbot</code> to @BotFather and copy the token it gives you. Then send your new bot any message, so AppGlue can find your chat.',
+  'ntfy': 'Install the ntfy app and subscribe to a topic with a name that is hard to guess: anyone who knows the name can read it. Your own server works too.',
+  'webhook': 'Works with anything that takes JSON over the web. Without a format of your own, it gets <code>title</code>, <code>message</code>, <code>level</code>, <code>type</code> and <code>url</code>. In your own format, put those names in curly brackets.'} %}
+{% block main %}
+<h1>Settings</h1>
+<p class="jump"><a href="#messages">Messages</a> <a href="#checks">Checks</a> <a href="#look">Look</a> <a href="#start">Starting values</a> <a href="#homes">Code homes</a> <a href="#computers">Computers</a> <a href="#address">Address</a> <a href="#marks">Marks</a></p>
+<section aria-labelledby="messages"><h2 id="messages">Messages</h2>
+{% if tested %}<p class="notice" role="status">{% if tested.ok %}{{ tested.name }} took the test message. It should reach you in a few seconds.{% else %}The test message to {{ tested.name }} did not get through. The reason is below.{% endif %}</p>{% endif %}
+<p>Choose where AppGlue tells you about unsafe packages, and which messages go there. You can add as many places as you like. Each one uses your own account, and nothing passes through anyone else.</p>
+{% if trouble %}<p class="notice">Messages could not be worked out {{ ago(trouble.at) }}. {{ trouble.text }}</p>{% endif %}
+{% for c in channels %}<article class="flaw"><div class="flawhead"><span class="mark {{ 'incomplete' if not c.active else 'soon' if c.error else 'clear' }}">{{ 'Paused' if not c.active else 'Not getting through' if c.error else 'On' }}</span>
+  <h3>{{ c.name }}</h3> <small>{% if c.name != c.label %}{{ c.label }}, {% endif %}{{ c.to }}</small></div>
+  <p>Gets: {% for w in wants if w[0] in c.wants %}{{ w[1]|lower }}{{ ', ' if not loop.last }}{% endfor %}. {% if c.sent %}Last message: {{ c.sent.title or c.sent.text }} <small>{{ ago(c.sent.at) }}</small>{% else %}No message sent yet.{% endif %}</p>
+  {% if c.error %}<p>Last problem: {{ c.error.text }} <small>{{ ago(c.error.at) }}</small></p>{% endif %}
+  <form method="post" action="/channels" class="inline"><input type="hidden" name="id" value="{{ c.id }}"><button class="quiet" name="what" value="test">Send a test</button><button class="quiet" name="what" value="{{ 'pause' if c.active else 'resume' }}">{{ 'Pause' if c.active else 'Turn on' }}</button></form>
+  <details class="lows"><summary>Change or remove</summary>
+  <form method="post" action="/channels" class="inline"><input type="hidden" name="id" value="{{ c.id }}">
+    <label>Name <input name="name" value="{{ c.name }}" maxlength="60" required></label>
+    {{ fields(c.kind, c.shown, False) }}{{ wanted(c.wants) }}
+    <button name="what" value="save">Save</button></form>
+  <form method="post" action="/channels" class="inline"><input type="hidden" name="id" value="{{ c.id }}"><button class="quiet" name="what" value="remove">Remove this place</button></form></details>
+</article>{% else %}<p>No place is set up yet, so AppGlue sends nothing.</p>{% endfor %}
+<h3>Add a place</h3>
+<div class="kinds">{% for k in kinds %}<details><summary>{{ k[1] }}</summary>
+  <p>{{ how[k[0]]|safe }}</p>
+  <form method="post" action="/channels" class="inline"><input type="hidden" name="what" value="add"><input type="hidden" name="kind" value="{{ k[0] }}">
+    <label>Name <input name="name" maxlength="60" placeholder="{{ 'My phone' if k[0] == 'webhook' else k[1] }}"></label>
+    {{ fields(k[0], {}, True) }}{{ wanted(['urgent', 'soon', 'trouble', 'week']) }}
+    <button>Add {{ 'webhook' if k[0] == 'webhook' else k[1] }}</button></form></details>{% endfor %}</div>
+<p class="fine">Addresses and tokens work like passwords, so this page never shows them again.</p></section>
+
+<section aria-labelledby="checks"><h2 id="checks">Checks</h2>
+<p>When AppGlue looks for new flaws, and what it counts as serious.</p>
+<form method="post" action="/prefs" class="choices"><input type="hidden" name="part" value="checks">
+  <label>Daily check at <input type="time" name="check_at" value="{{ check_at }}"> <small>Leave it empty for no daily check.</small></label>
+  <label>Serious flaws are <select name="serious">{% for s in serious %}<option value="{{ s[0] }}"{% if s[0] == prefs.serious %} selected{% endif %}>{{ s[1] }}</option>{% endfor %}</select> <small>Milder ones wait under Plan or Low priority, unless an attack is likely.</small></label>
+  <label>Likely means odds of at least, in percent <input type="number" name="odds" value="{{ prefs.odds }}" min="1" max="100" required> <small>The chance of an attack in the next 30 days.</small></label>
+  <label>Weekly summary on <select name="week_day"><option value="">No summary</option>{% for d in days %}<option{% if d == prefs.week_day %} selected{% endif %}>{{ d }}</option>{% endfor %}</select> <small>Goes to places that get the weekly summary.</small></label>
+  <label>Warn after days without a scan <input type="number" name="stale_days" value="{{ stale_days }}" min="1" max="60" required> <small>Raise it for a computer that is often off.</small></label>
+  <label>Warn after days without a check <input type="number" name="unchecked_days" value="{{ prefs.unchecked_days }}" min="1" max="60" required> <small>Old results may miss new flaws.</small></label>
+  <label>Most lines in one message <input type="number" name="lines" value="{{ prefs.lines }}" min="1" max="20" required> <small>The rest is counted, not listed.</small></label>
+  <button>Save checks</button></form>
+<p class="fine">A new choice of what is serious counts from the next check. How often each computer scans is under <a href="/folders">Folders</a>.</p></section>
+
+<section aria-labelledby="look"><h2 id="look">Look</h2>
+<form method="post" action="/prefs" class="choices"><input type="hidden" name="part" value="look">
+  <label>Name of this site <input name="site_name" value="{{ prefs.site_name }}" maxlength="60"> <small>On every page and in messages.</small></label>
+  <label>Theme <select name="theme">{% for t in themes %}<option value="{{ t[0] }}"{% if t[0] == prefs.theme %} selected{% endif %}>{{ t[1] }}</option>{% endfor %}</select> <small>Dark or light pages.</small></label>
+  <label>Color <select name="color">{% for x in colors %}<option value="{{ x[0] }}"{% if x[0] == prefs.color %} selected{% endif %}>{{ x[1] }}</option>{% endfor %}</select> <small>For links and buttons. Warning colors stay the same.</small></label>
+  <button>Save look</button></form></section>
+
+<section aria-labelledby="start"><h2 id="start">Starting values</h2>
+<form method="post" action="/prefs" class="choices"><input type="hidden" name="part" value="start">
+  <label class="whole">Tools to suggest under Built with <input name="agents" value="{{ prefs.agents|join(', ') }}" maxlength="1300"> <small>Put commas between them. You can still type any other name.</small></label>
+  <label>Days a "not affected" mark lasts <input type="number" name="mark_days" value="{{ prefs.mark_days }}" min="1" max="365" required> <small>You can pick another date for each mark.</small></label>
+  <label>Days a sign-in lasts <input type="number" name="session_days" value="{{ prefs.session_days }}" min="1" max="365" required> <small>Counts from your next sign-in.</small></label>
+  <label>Scans to keep <input type="number" name="keep" value="{{ prefs.keep }}" min="2" max="365" required> <small>For each computer. Older ones are deleted.</small></label>
+  <button>Save starting values</button></form></section>
+
+<section aria-labelledby="homes"><h2 id="homes">Code homes</h2>
+<p>Places that may hold a second copy of your code. Choose what goes where under <a href="/code">Code</a>. <a href="/forgejo">Install Forgejo or use GitHub</a>, or add another Git server below.</p>
+{% for c in computers %}
+<h3>From {{ c.name }}</h3>
+{% if not c.version and not c.local and not c.state.at %}<ul class="gaps">{% for h in c.homes %}<li>{{ h.label }} <small>{{ h.url }}</small></li>{% else %}<li>You can add code homes once this computer connects.</li>{% endfor %}</ul>{% else %}
+{% for h in c.homes %}{% set t = h.test %}
+<article class="flaw"><div class="flawhead"><span class="mark {{ 'incomplete' if not t else 'clear' if t.ok else 'soon' }}">{{ 'Not tested' if not t else 'Connected' if t.ok else 'Not connected' }}</span>
+  <h3>{% if h.web %}<a href="{{ h.web }}" rel="noreferrer" target="_blank">{{ h.label }}</a>{% else %}{{ h.label }}{% endif %}</h3> <small>{{ h.url }}</small></div>
+  {% if t and not t.ok %}<p>{{ t.text }}</p>{% endif %}
+  {% if t and t.trust %}<p>The server at that address shows this key: <code>{{ t.trust }}</code></p>
+    {% if c.local %}<form method="post" action="/homes" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="key" value="{{ h.key }}"><input type="hidden" name="what" value="trust"><input type="hidden" name="trust" value="{{ t.trust }}"><button>This is my server, trust it</button></form>{% endif %}{% endif %}
+  {% if c.state.key and h.url.startswith('ssh:') and t and not t.ok and 'key below' in t.text %}<p>In {{ h.label }}, open your user settings, find SSH keys, and add:</p>
+  <pre id="key-{{ c.id }}-{{ h.key }}" tabindex="0">{{ c.state.key }}</pre><button type="button" class="quiet" data-copy="key-{{ c.id }}-{{ h.key }}">Copy key</button>{% endif %}
+  <form method="post" action="/homes" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="key" value="{{ h.key }}"><button class="quiet" name="what" value="test">{{ 'Test requested' if c.asked['test:' ~ h.key] else 'Test' }}</button></form>
+  <details class="lows"><summary>Change or remove</summary>
+  <form method="post" action="/homes" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="key" value="{{ h.key }}">
+    <label>Name <input name="label" value="{{ h.label }}" maxlength="60" required></label><label class="wide">Address <input name="url" value="{{ h.url }}" maxlength="500" required></label>
+    <label class="wide">Web page, for links <input name="web" value="{{ h.web }}" maxlength="500"></label>
+    <label class="tick"><input type="checkbox" name="creates_repos" value="1"{% if h.creates_repos %} checked{% endif %}> Makes a private repo on the first push</label>
+    <button name="what" value="save">Save</button></form>
+  <form method="post" action="/homes" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="key" value="{{ h.key }}"><button class="quiet" name="what" value="remove">Remove this code home</button> <span class="fine">Copies already there stay.</span></form></details>
+</article>{% else %}<p>None yet.</p>{% endfor %}
+<details class="lows"{% if not c.homes %} open{% endif %}><summary>Add a code home</summary>
+<form method="post" action="/homes" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><input type="hidden" name="what" value="add">
+  <label>Name <input name="label" maxlength="60" placeholder="GitHub" required></label>
+  <label class="wide">Address, up to your user name <input name="url" maxlength="500" placeholder="ssh://git@github.com/me" required></label>
+  <label class="wide">Web page, for links <input name="web" maxlength="500" placeholder="https://github.com/me"></label>
+  <label class="tick"><input type="checkbox" name="creates_repos" value="1"> Makes a private repo on the first push</label>
+  <button>Add</button></form>
+<p class="fine">Use an ssh:// address, and AppGlue makes its own key. An https:// address works where Git is already signed in on that computer. GitHub does not make repos on the first push, so create an empty private one there for each app.
+{% if not c.local %}A new address must be allowed on {{ c.name }} itself, with <code>appglue approve</code>. That way, nobody who gets into this site can send your code somewhere else.{% endif %}</p></details>{% endif %}
+{% else %}<p>Connect a computer first.</p>{% endfor %}</section>
+
+<section aria-labelledby="computers"><h2 id="computers">Computers</h2>
+{% if fresh %}<div class="notice"><p>Copy this token now. It will not be shown again.</p><pre id="fresh" tabindex="0">{{ fresh }}</pre><button type="button" data-copy="fresh">Copy token</button>
+<p>On that computer, install AppGlue, then run these. The first asks for the token.</p><pre id="link" tabindex="0">appglue helper connect {{ here }}
+appglue helper install</pre><button type="button" data-copy="link">Copy commands</button></div>{% endif %}
+<ul class="gaps">{% for c in computers %}<li>{{ c.name }} <small>{% if c.local %}runs this site{% else %}{{ 'last seen ' ~ ago(c.seen) if c.seen else 'never connected' }}{% endif %}</small> {{ b.say(c.mark) }}
+  <details class="lows"><summary>Manage</summary>
+  <form method="post" action="/computers" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><label>Name <input name="name" value="{{ c.name }}" maxlength="60" required></label><button class="quiet" name="what" value="rename">Rename</button></form>
+  {% if not c.local %}<form method="post" action="/computers" class="inline"><input type="hidden" name="computer" value="{{ c.id }}"><button class="quiet" name="what" value="token">Replace its token</button>
+  <button class="quiet" name="what" value="remove">Remove computer</button> <span class="fine">Removing it also deletes its scans, app names, marks and sync choices here. Nothing on the computer changes.</span></form>{% endif %}</details></li>{% else %}<li>None yet.</li>{% endfor %}</ul>
+<form method="post" action="/computers" class="inline"><input type="hidden" name="what" value="add"><label>Name of another computer <input name="name" maxlength="60" required></label><button>Connect a computer</button></form>
+<p class="fine">Its token can send scans, read that computer's own settings and report how syncs went. It cannot read results.</p></section>
+
+<section aria-labelledby="address"><h2 id="address">Address</h2>
+<p>The address you use for this site. Messages link to it, and the site accepts visitors under that name.</p>
+{% if link_fixed %}<p>{{ link }} <span class="fine">It is set in appglue.toml or APPGLUE_URL, so change it there.</span></p>{% else %}
+<form method="post" action="/address" class="inline"><label class="wide">Address <input name="url" value="{{ link }}" maxlength="300" placeholder="https://appglue.example.lan"></label><button>Save</button></form>{% endif %}</section>
+<section aria-labelledby="marks"><h2 id="marks">Marked not affected</h2>
+<ul class="gaps">{% for m in marks %}<li>{{ m.package }} in {{ friendly(m.app) }}, {{ m.ids[-1] }}: {{ m.reason }} <small>{{ 'ended' if m.expires < today else 'until' }} {{ m.expires }}</small>
+<form method="post" action="/undismiss"><input type="hidden" name="mark" value="{{ m.id }}"><button class="plain">Remove mark</button></form></li>{% else %}<li>Nothing is marked. You can mark a flaw from its package page.</li>{% endfor %}</ul></section>
+{% endblock %}

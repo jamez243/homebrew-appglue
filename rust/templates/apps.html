@@ -1,0 +1,56 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}
+{% block main %}
+{% if not findings %}
+<h1>No results yet</h1>
+{% if busy %}<p class="lead">The first scan and check are running. This page refreshes by itself.</p>
+{% elif inventory %}<p class="lead">A scan of {{ inventory.apps|length }} apps has arrived.</p>
+<form method="post" action="/check"><button>Check it now</button></form>
+{% else %}{% if started %}<p class="lead">Your folders are chosen, but no scan has arrived. <a href="/folders">See what is going on</a>.</p>{% else %}<p class="lead">Tell AppGlue where your apps are, and it will list what they are made of.</p>
+<p><a class="button" href="/welcome">Set up AppGlue</a></p>{% endif %}{% endif %}
+{% else %}
+{% set n = apps|selectattr('status', 'equalto', 'act')|list|length %}
+{% set s = apps|selectattr('status', 'equalto', 'soon')|list|length %}
+<h1>{% if n %}{{ n }} app{{ 's need' if n != 1 else ' needs' }} a fix now{% elif s %}{{ s }} app{{ 's' if s != 1 }} to fix soon{% else %}Nothing urgent{% endif %}</h1>
+<div class="lead checked">
+  <p>{{ apps|length }} apps, checked {{ ago(findings.checked_at) }}{% if inventory %}, scanned {{ ago(inventory.scanned_at) }}{% endif %}.</p>
+  {% if busy %}<p class="working">Checking now. This page refreshes by itself.</p>
+  {% else %}<form method="post" action="/check"><button class="quiet">Check again</button></form>{% endif %}
+</div>
+{% for t in notices %}<p class="notice" role="status">{{ t }}</p>{% endfor %}
+
+{% if urgent %}
+<section class="recall" aria-labelledby="recall">
+  <h2 id="recall">Under attack, and in your apps</h2>
+  <ul>
+  {% for u in urgent %}
+    <li><a class="what" href="{{ pkg_url(u) }}">{{ u.name }} <span>{{ u.version }}</span></a>
+      <span class="to">{{ b.goal(u) }}</span>
+      <span class="who">In {% for a in u.apps %}<a href="{{ app_url(a) }}">{{ friendly(a) }}</a>{{ ', ' if not loop.last }}{% endfor %}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section aria-labelledby="all">
+  <div class="head"><h2 id="all">All apps</h2>
+    <label class="filter">Filter <input type="search" data-filter="apps" placeholder="Name, path, tool or note"></label></div>
+  <div class="scroll"><table class="apps" id="apps">
+    <thead><tr><th scope="col">Status</th><th scope="col">App</th><th scope="col">Project</th><th scope="col">What it is made of</th><th scope="col">Built with</th></tr></thead>
+    <tbody>
+    {% for a in apps %}
+    <tr>
+      <td title="{{ MEANING[a.status] }}">{{ b.mark(a.status) }}</td>
+      <th scope="row"><a href="{{ app_url(a.name) }}">{{ a.title }}</a>{% if a.about.does %}<small>{{ a.about.does }}</small>{% endif %}</th>
+      <td class="project">{{ a.name }}<small>{{ a.path }}</small></td>
+      <td>{{ b.bar(a) }}<small>{% if a.packages %}{{ a.packages }} packages{% if a.affected %}, {{ a.affected|length }} affected{% endif %}{% else %}No packages listed{% endif %}
+        {%- if a.gaps %}, {{ a.gaps|length }} blind spot{{ 's' if a.gaps|length != 1 }}{% endif %}</small></td>
+      <td>{{ a.built_with|join(', ') or 'Unknown' }} <a class="edit" href="{{ app_url(a.name) }}#label" aria-label="Edit name and tools for {{ a.title }}">Edit</a></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="none" id="apps-none" hidden>No app matches that filter.</p>
+  <dl class="legend">{% for k in ('act','soon','plan','low','incomplete','clear') %}<div><dt>{{ b.mark(k) }}</dt><dd>{{ MEANING[k] }}</dd></div>{% endfor %}</dl>
+  <p class="fine">A match means a version is listed as vulnerable. It does not prove the app can be attacked through it.</p>
+</section>
+{% endif %}
+{% endblock %}

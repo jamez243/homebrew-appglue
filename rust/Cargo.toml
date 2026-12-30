@@ -1,0 +1,51 @@
+[package]
+name = "homebrew-appglue"
+version = "0.5.0"
+edition = "2024"
+description = "Know what your homemade apps are made of, and when a part becomes unsafe."
+license = "MIT"
+publish = false
+default-run = "appglue"
+
+[lib]
+name = "appglue"
+
+[[bin]]
+name = "appglue"
+path = "src/main.rs"
+
+# The same program without a console window, for Task Scheduler.
+[[bin]]
+name = "appgluew"
+path = "src/main_quiet.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+base64 = "0.23"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+form_urlencoded = "1"
+getrandom = "0.4"
+indexmap = { version = "2", features = ["serde"] }
+minijinja = { version = "3", features = ["preserve_order", "serde"] }
+minijinja-contrib = { version = "3", features = ["pycompat"] }
+percent-encoding = "2"
+regex = "1"
+ruff_python_ast = "0.0.25"
+ruff_python_parser = "0.0.25"
+roxmltree = "0.21"
+rpassword = "7"
+rusqlite = { version = "0.44", features = ["bundled"] }
+scrypt = { version = "0.12", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+subtle = "2"
+tempfile = "3"
+toml = { version = "1", features = ["preserve_order"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier", "json"] }
+
+[profile.release]
+strip = true
+lto = "thin"

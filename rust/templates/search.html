@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}
+{% block title %}Search{% endblock %}
+{% block main %}
+{% if not q.strip() %}<h1>Which apps use a package?</h1><p class="lead">Type part of a package name in the search box above.</p>
+{% elif not hits %}<h1>No app has “{{ q }}”</h1><p class="lead">{{ gaps }} apps have blind spots, so this is not proof. Check those apps before you rule it out.</p>
+{% else %}<h1>{{ hits|length }} match{{ 'es' if hits|length != 1 }} for “{{ q }}”</h1>
+<ul class="fixes">{% for h in hits[:300] %}<li>{% if h.rank %}{{ b.mark(h.rank) }}{% else %}<span class="mark none">No flaws listed</span>{% endif %}
+<div><a class="what" href="{{ pkg_url(h) }}">{{ h.name }} <span>{{ h.version }}</span></a>
+<small>{{ h.ecosystem }}. In {% for a in h.apps %}<a href="{{ app_url(a) }}">{{ friendly(a) }}</a>{{ ', ' if not loop.last }}{% endfor %}</small></div></li>{% endfor %}</ul>
+{% if hits|length > 300 %}<p class="fine">Showing the first 300. Type more of the name to narrow it down.</p>{% endif %}{% endif %}
+{% endblock %}
