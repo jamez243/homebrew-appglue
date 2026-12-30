@@ -386,7 +386,10 @@ impl Watcher {
         told.sync = f.broken.keys().cloned().collect();
 
         // Once a week. If it does not come, something is broken.
-        let this = week(slot, &f.prefs.week_day)?;
+        let Some(this) = week(slot, &f.prefs.week_day) else {
+            told.week = None; // so that turning it on again does not bring one at once
+            return Some(());
+        };
         if times.check_at.is_empty() || parse_stamp(&f.found.checked_at).is_ok_and(|t| t < slot) {
             return Some(());
         }
