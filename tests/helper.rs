@@ -98,7 +98,7 @@ fn the_first_visit_hands_over_the_settings_file() {
     link.version.set(0);
     r.cfg.apps.insert("two".into(), Facts { hidden: true, ..Facts::default() });
     r.visit(&link, false);
-    assert_eq!(link.adopted.borrow().as_ref().unwrap().leave_out, [r.at("apps/two")]);
+    assert_eq!(link.adopted.borrow().as_ref().unwrap().leave_out, [r.at(&format!("apps{}two", std::path::MAIN_SEPARATOR))]);
     assert_eq!(link.names(), ["one"]);
 }
 
