@@ -1,0 +1,32 @@
+name: Something is broken
+description: AppGlue does something wrong, or stops.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you got. A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AppGlue version
+      description: Run `appglue --version`, or look at the release you downloaded.
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: System
+      description: The computer AppGlue runs on.
+      placeholder: Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: how
+    attributes:
+      label: How do you run it?
+      placeholder: Docker, or the program on its own
