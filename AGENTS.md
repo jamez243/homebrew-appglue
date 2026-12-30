@@ -2,6 +2,8 @@
 
 Python 3.12+. The scanner uses the standard library only; the portal uses FastAPI, Uvicorn, Jinja and python-multipart.
 
+The same program in Rust is in `rust/`, with one source file for most of the Python ones below; test it with `cargo test` there. Both must be able to open the same data folder.
+
 ## Map
 - `appglue/readers.py`: lockfiles, manifests, installed environments -> packages
 - `appglue/inventory.py`: finds apps, merges packages, git and agent evidence

@@ -8,7 +8,12 @@ It is not related to the Homebrew package manager.
 
 The pictures here show made-up sample apps.
 
-## Install
+## Two versions
+
+- **Rust, 0.5.0**, in the [rust](rust) folder. This is the newer one. It is a single program, and it can send messages to Home Assistant, Discord, Slack, Telegram, ntfy or any webhook. You choose most settings on the site. [Its README](rust/README.md) says how to run it and what is new.
+- **Python, 0.4.0**, described below. It gives the same results and uses the same data folder, so you can go from one to the other. Copy that folder first.
+
+## Install the Python version
 
 Get the code first, then pick one way.
 
