@@ -137,6 +137,10 @@ td small, th small { display: block; font-weight: 400; overflow-wrap: anywhere; 
 .lows { margin-top: 1rem; } summary { cursor: pointer; }
 .prompt { max-width: 100%; } .prompt details { margin-top: .25rem; }
 pre { font: .875rem/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--page); border: 1px solid var(--line); padding: 1rem; max-width: 80ch; max-height: 26rem; overflow: auto; }
+.paste { position: relative; max-width: 80ch; }
+.paste > button { position: absolute; top: .5rem; right: 1.25rem; margin: 0; padding: .3rem .7rem; font-size: .875rem; opacity: 0; }
+.paste:hover > button, .paste:focus-within > button { opacity: 1; }
+@media (hover: none) { .paste > button { opacity: 1; } .paste > pre { padding-top: 3.25rem; } }
 
 .component { background: var(--label); padding: .75rem 1.25rem; margin-top: .5rem; }
 .tree { list-style: none; margin: .5rem 0; padding: 0; } .tree .tree, .tree ul { list-style: none; padding-left: 1.4rem; margin: 0; border-left: 2px solid var(--line); }
@@ -162,7 +166,7 @@ fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap
 .project { overflow-wrap: anywhere; }
 .button { display: inline-block; background: var(--glass); color: var(--on-glass); padding: .55rem 1rem; border-radius: 6px; font-weight: 600; text-decoration: none; margin-top: 1.5rem; }
 section > h3 { margin-top: 1.75rem; } code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92em; }
-td details[open] { min-width: 17rem; } pre + button { margin-bottom: .75rem; } .head form { margin: 0; }
+td details[open] { min-width: 17rem; } .paste + button { margin-bottom: .75rem; } .head form { margin: 0; }
 .jump { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: 1rem 0 0; } h2[id] { scroll-margin-top: 1rem; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1.25rem 1.5rem; background: var(--label); padding: 1.25rem; margin-top: .75rem; }
 .choices label { align-content: start; } .choices button { justify-self: start; grid-column: 1 / -1; } .choices .whole { grid-column: 1 / -1; } .inline .whole { flex-basis: 100%; }

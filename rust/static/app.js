@@ -1,7 +1,17 @@
+// Every block of text to paste gets its own copy button in the corner.
+for (const pre of document.querySelectorAll("pre")) {
+  const box = document.createElement("div"), b = document.createElement("button");
+  box.className = "paste";
+  b.type = "button";
+  b.dataset.copy = "";
+  b.textContent = "Copy";
+  pre.replaceWith(box);
+  box.append(pre, b);
+}
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-copy]");
   if (!b) return;
-  const from = document.getElementById(b.dataset.copy), label = b.dataset.label ||= b.textContent;
+  const from = b.dataset.copy ? document.getElementById(b.dataset.copy) : b.previousElementSibling, label = b.dataset.label ||= b.textContent;
   try {
     await navigator.clipboard.writeText(from.textContent);
     b.textContent = "Copied";
