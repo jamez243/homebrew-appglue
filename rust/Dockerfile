@@ -5,6 +5,8 @@ COPY Cargo.toml Cargo.lock ./
 COPY src src
 COPY templates templates
 COPY static static
+# Give a number here to leave some of a busy server's processor free.
+ARG CARGO_BUILD_JOBS=default
 RUN cargo build --release --locked --bin appglue
 
 FROM debian:trixie-slim
