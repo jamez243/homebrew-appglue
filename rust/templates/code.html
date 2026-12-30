@@ -5,6 +5,8 @@
 <h1>{% if alone.n %}{{ alone.n }} app{{ 's have' if alone.n != 1 else ' has' }} no second copy in git{% else %}Every app has a second copy in git{% endif %}</h1>
 <p class="lead">Unless your backups cover them, a failed disk would take their code. Choose where each one goes under Sync to.</p>
 {% if inventory and not homes.values()|select|list %}<p class="notice">No code home is set up yet. <a href="/settings#homes">Add Forgejo, GitHub or another Git server</a>.</p>{% endif %}
+{% if asked %}<p class="working" role="status">{{ asked }} sync{{ 's' if asked != 1 }} requested. Each computer starts at its next visit, and the result shows here after that.</p>{% endif %}
+{% if ready %}<form method="post" action="/sync/all" class="inline">{% if waiting %}<input type="hidden" name="which" value="waiting"><button>Sync {{ waiting }} waiting app{{ 's' if waiting != 1 }}</button>{% else %}<button class="quiet">Sync all now</button> <span class="fine">Nothing waited at the last scan. This also sends newer commits.</span>{% endif %}</form>{% endif %}
 <section aria-labelledby="where">
   <div class="head"><h2 id="where">Where the code is</h2>
     <label class="filter">Filter <input type="search" data-filter="repos" placeholder="Name or place"></label></div>

@@ -670,6 +670,19 @@ pub fn code(inventory: Option<&Joined>, plan: &IndexMap<Spot, Plan>) -> IndexMap
     out
 }
 
+/// The repos that "sync all" may ask for: computer, path, and whether something waits to be copied.
+/// One that was stopped for a possible secret is left out, because its owner has to look first.
+pub fn can_sync(inventory: Option<&Joined>, plan: &IndexMap<Spot, Plan>) -> BTreeSet<(String, String, bool)> {
+    let computer: HashMap<&String, &String> = inventory.iter().flat_map(|i| &i.apps).map(|a| (&a.name, &a.computer)).collect();
+    let mut out = BTreeSet::new();
+    for (app, rows) in code(inventory, plan) {
+        for r in rows.iter().filter(|r| r.plan.is_some() && !r.asked && r.copies.iter().all(|c| c.state != "secrets")) {
+            out.insert((computer[&app].clone(), r.r.path.clone(), r.copies.iter().any(|c| c.state != "synced")));
+        }
+    }
+    out
+}
+
 /// Fold working folders of the same repo into one row. Folders with their own sync settings keep a row each.
 fn one_per_repo(mut rows: Vec<Kept>) -> Vec<Kept> {
     rows.sort_by_key(|r| (r.plan.is_none(), !is_main(&r.r)));

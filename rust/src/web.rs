@@ -499,14 +499,17 @@ impl Site {
     fn code(&self) -> Res<Resp> {
         let now = self.now()?;
         let inventory = now.inventory.as_deref();
-        let code = views::code(inventory, &self.store.sync_plan()?);
+        let plan = self.store.sync_plan()?;
+        let code = views::code(inventory, &plan);
+        let can = views::can_sync(inventory, &plan);
+        let (waiting, ready, asked) = (can.iter().filter(|c| c.2).count(), can.len(), plan.values().filter(|p| p.job.asked.is_some()).count());
         let place = |a: &App| {
             let prompt = if a.repos.is_empty() { views::git_prompt(&a.own, &a.path) } else { String::new() };
             (a.name.clone(), names! { computer => a.computer, prompt })
         };
         let places: HashMap<String, Data> = inventory.iter().flat_map(|i| &i.apps).map(place).collect();
         let homes: HashMap<&String, Vec<Value>> = inventory.iter().flat_map(|i| &i.computers).map(|c| Ok((&c.id, self.homes_of(inventory, &c.id)?))).collect::<Res<_>>()?;
-        self.page(200, "code.html", names! { code, homes, where => places, inventory => inventory.is_some() })
+        self.page(200, "code.html", names! { code, homes, waiting, ready, asked, where => places, inventory => inventory.is_some() })
     }
 
     /// Every computer, with its mark and its code homes.
@@ -640,6 +643,13 @@ impl Site {
             "/label" => self.save_label(&f),
             "/sync/save" => self.save_sync(&f),
             "/sync/now" => self.sync_now(&f, f.get("back")),
+            "/sync/all" => {
+                let now = self.now()?;
+                for (computer, repo, _) in views::can_sync(now.inventory.as_deref(), &self.store.sync_plan()?).into_iter().filter(|c| c.2 || f.get("which") != "waiting") {
+                    self.store.ask_sync(&computer, &repo)?;
+                }
+                self.go("/code")
+            }
             "/sync/allow" => {
                 let done = match self.in_scan(f.get("app_name"))? {
                     Some(a) => self.store.allow_findings(&a.computer, f.get("repo"), f.get("home"), f.get("at"))?,

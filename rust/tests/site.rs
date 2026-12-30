@@ -160,7 +160,7 @@ fn every_page_needs_a_sign_in() {
         assert_eq!((a.status, a.header("location")), (303, Some("/login")), "{path}");
     }
     for path in ["/check", "/label", "/dismiss", "/undismiss", "/computers", "/folders", "/homes", "/scan", "/forgejo", "/forgejo/install", "/forgejo/saved",
-        "/github", "/address", "/channels", "/prefs", "/sync/save", "/sync/now", "/sync/allow"] {
+        "/github", "/address", "/channels", "/prefs", "/sync/save", "/sync/now", "/sync/all", "/sync/allow"] {
         assert_eq!(r.form(path, &[("what", "add"), ("name", "x")]).header("location"), Some("/login"), "{path}");
     }
     assert!(r.store().computers().unwrap().iter().all(|c| c.local) && r.store().channels().unwrap().is_empty());
@@ -494,6 +494,29 @@ fn choose_ask_report_and_show() {
     assert_eq!(r.changed("/sync/save", &REPO, &[("repo", "/w/two"), ("name", "ONE")]), 400);
     r.post("/sync/save", &REPO[..3]);
     assert!(r.store().sync_plan().unwrap().is_empty());
+}
+
+#[test]
+fn one_button_syncs_all_that_wait() {
+    let c = copies();
+    let r = &c.0;
+    assert!(!r.text("/code").contains("/sync/all")); // no copies chosen yet
+    r.post("/sync/save", &REPO);
+    r.changed("/sync/save", &REPO, &[("repo", "/w/two"), ("name", "two")]);
+    let asked = || r.store().sync_plan().unwrap().into_iter().filter(|p| p.1.job.asked.is_some()).map(|p| p.0.1).collect::<Vec<_>>();
+    assert!(r.text("/code").contains("Sync 2 waiting apps"));
+    c.report(json!({}));
+    assert!(r.text("/code").contains("Sync 1 waiting app<"));
+    assert_eq!(r.post("/sync/all", &[("which", "waiting")]), 303);
+    assert_eq!(asked(), ["/w/two"]);
+    assert!(r.text("/code").contains("1 sync requested"));
+    let at = r.store().sync_plan().unwrap()[&(c.1.clone(), "/w/two".to_string())].job.asked.clone();
+    c.report(json!({"repo": "/w/two", "head": "d", "asked": at}));
+    assert!(r.text("/code").contains("Sync all now"));
+    let find = json!([{"commit": "c1", "path": "x.py", "line": 4, "kind": "GitHub token"}]);
+    c.report(json!({"ok": false, "text": "stopped", "findings": find}));
+    r.post("/sync/all", &[]);
+    assert_eq!(asked(), ["/w/two"]); // a possible secret needs a look first
 }
 
 #[test]
