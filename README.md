@@ -1,5 +1,9 @@
 # HomeBrew AppGlue
 
+[![Release](https://img.shields.io/github/v/release/jamez243/homebrew-appglue)](https://github.com/jamez243/homebrew-appglue/releases/latest)
+[![Tests](https://github.com/jamez243/homebrew-appglue/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/jamez243/homebrew-appglue/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/github/license/jamez243/homebrew-appglue)](LICENSE)
+
 Lists what your homemade apps are made of and tells you when a part has a known vulnerability. It has a command line and a web site of its own, in one program written in Rust.
 
 It is not related to the Homebrew package manager.

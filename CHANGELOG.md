@@ -1,6 +1,6 @@
 # Changes
 
-## 0.6.0
+## 0.6.0 (30 December 2026)
 
 The first release of the Rust version. It is one program with nothing else to install.
 
@@ -11,8 +11,6 @@ The first release of the Rust version. It is one program with nothing else to in
 
 It opens the data folder of the Python version, 0.4.0. Copy that folder first. The Python version stays under the tag `v0.4.0`.
 
-The downloads are not signed, so Windows and macOS may warn you. Each has a `.sha256` file to check it with. The macOS files may arrive some hours after the others.
-
-## 0.4.0
+## 0.4.0 (29 December 2026)
 
 The last Python version.

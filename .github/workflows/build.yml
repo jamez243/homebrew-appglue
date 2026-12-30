@@ -35,8 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          awk -v want="## ${TAG#v}" '/^## /{on = ($0 == want); next} on' CHANGELOG.md > notes.md
-          test -s notes.md
+          .github/release-notes.sh "$TAG" > notes.md
           gh release create "$TAG" --draft --verify-tag --title "AppGlue ${TAG#v}" --notes-file notes.md
   downloads:
     if: startsWith(github.ref, 'refs/tags/v')
