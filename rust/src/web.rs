@@ -580,11 +580,12 @@ impl Site {
     fn forgejo(&self, status: u16, more: Data) -> Res<Resp> {
         let near = self.installer.as_ref().map(|i| {
             let at = i.progress();
-            names! { step => at.step, error => at.error, password => at.password, dir => i.dir.to_string_lossy(), have => i.installed() }
+            names! { step => at.step, error => at.error, password => at.password, dir => i.dir.to_string_lossy() }
         });
+        let have = self.installer.as_ref().and_then(|i| i.installed());
         let busy = self.installer.as_ref().is_some_and(|i| !i.progress().step.is_empty());
         self.page(status, "forgejo.html", names! { ..more, ..names! {
-            computers => self.computers()?, f => forgejo::Plan { web: "3000".into(), ssh: "2222".into(), ..forgejo::Plan::default() }, near, busy, docker => util::in_docker(),
+            computers => self.computers()?, f => forgejo::Plan { web: "3000".into(), ssh: "2222".into(), ..forgejo::Plan::default() }, near, have, busy, docker => util::in_docker(),
         }})
     }
 

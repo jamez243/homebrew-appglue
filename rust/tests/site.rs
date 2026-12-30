@@ -1150,3 +1150,14 @@ fn a_database_from_before_goes_to_the_computer_that_sent_it() {
     assert!(dir.path().join("portal.db.before-v2").is_file());
     let _ = flaw("x");
 }
+
+#[test]
+fn an_installed_forgejo_is_shown_in_place_of_the_install_form() {
+    let r = Rig::with(Config::default(), true);
+    r.sign_in();
+    assert!(r.text("/forgejo").contains("Install the latest Forgejo here"));
+    let Some(i) = &r.site.installer else { return }; // in a container there is no button
+    write(&i.dir, "installed.json", r#"{"host": "127.0.0.1", "web": "3000", "ssh": "2222", "user": "sam", "version": "17.0.5"}"#);
+    let page = r.text("/forgejo");
+    assert!(page.contains("Forgejo 17.0.5 is installed on this computer") && !page.contains("Install the latest Forgejo here"));
+}
