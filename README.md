@@ -1,6 +1,6 @@
 # HomeBrew AppGlue
 
-Lists what your homemade apps are made of and tells you when a part has a known vulnerability. It has a command line and a web portal.
+Lists what your homemade apps are made of and tells you when a part has a known vulnerability. It has a command line and a web site of its own, in one program written in Rust.
 
 It is not related to the Homebrew package manager.
 
@@ -8,22 +8,24 @@ It is not related to the Homebrew package manager.
 
 The pictures here show made-up sample apps.
 
-## Two versions
+## Install
 
-- **Rust, 0.5.0**, in the [rust](rust) folder. This is the newer one. It is a single program, and it can send messages to Home Assistant, Discord, Slack, Telegram, ntfy or any webhook. You choose most settings on the site. [Its README](rust/README.md) says how to run it and what is new.
-- **Python, 0.4.0**, described below. It gives the same results and uses the same data folder, so you can go from one to the other. Copy that folder first.
+Tried on Windows and on Linux. On macOS only the automatic tests have run.
 
-## Install the Python version
+### Download
 
-Get the code first, then pick one way.
+Get the file for your computer from [Releases](https://github.com/jamez243/homebrew-appglue/releases/latest), unpack it, and run this in its folder:
 
-    git clone https://github.com/jamez243/homebrew-appglue
-    cd homebrew-appglue
+    ./appglue start
 
-Tried on Windows and on Linux. Nobody has tried it on macOS yet.
+Open the link it prints, choose a password, and add your folders. To have it run whenever you are signed in, stop it and run `./appglue start --at-login on`. If you want copies of your code, install git too.
+
+The downloads are not signed, so Windows and macOS may warn you. On Windows, keep `appgluew.exe` next to `appglue.exe`: it is the same program without a console window, and the scheduled tasks use it.
 
 ### With Docker
 
+    git clone https://github.com/jamez243/homebrew-appglue
+    cd homebrew-appglue
     APPGLUE_CODE=/path/to/your/projects docker compose up -d --build
     docker compose logs appglue
 
@@ -31,14 +33,13 @@ In PowerShell, run `$env:APPGLUE_CODE = 'C:\Projects'` first, then the `docker c
 
 AppGlue reads your code and cannot change it: the folder is mounted read-only. If your user number is not 1000, set `APPGLUE_UID` too. [compose.yaml](compose.yaml) lists the other settings.
 
-### Without Docker
+### From the source
 
-Needs Python 3.12 or later, and git if you want copies of your code. In this folder:
+With a current Rust, run `cargo build --release` in this folder. The program is then in `target/release`.
 
-    uv tool install ".[portal]"      # or: pipx install ".[portal]"
-    appglue start
+### From the Python version
 
-Open the link it prints, choose a password, and add your folders. To have it run whenever you are signed in, stop it and run `appglue start --at-login on`.
+Version 0.4.0 and earlier were written in Python, and stay under the tag [v0.4.0](https://github.com/jamez243/homebrew-appglue/tree/v0.4.0). To move, stop the old one, copy its data folder to be safe, and start the new one with the same data folder. Your old alert address becomes the first place for messages. The Python helper on another computer works with the new site. To go back, start the old one again: it ignores what is new.
 
 ### One site for several computers
 
@@ -47,9 +48,9 @@ Run the site on a computer that stays on, in either way above. On the site, open
     appglue helper connect https://appglue.example.lan
     appglue helper install
 
-The helper visits every 15 minutes and scans once a day. It needs only `uv tool install .`, without `[portal]`.
+The helper visits every 15 minutes and scans once a day. Both can be changed: `appglue helper install --every 30`, and the scan hours under Folders.
 
-If the site has no apps of its own, run `appglue portal` in place of `appglue start`. `deploy/docker-compose.example.yml` does that in Docker, and `deploy/update.sh user@server /path/to/stack` sends new code there and rebuilds.
+If the site has no apps of its own, run `appglue portal` in place of `appglue start`. `deploy/docker-compose.example.yml` does that in Docker, and `deploy/update.sh user@server /path/to/stack` sends the code there and builds it.
 
 ## Use
 
@@ -58,8 +59,8 @@ If the site has no apps of its own, run `appglue portal` in place of `appglue st
   ![What to fix in one app: each unsafe package, the version to move to, and what the flaw allows](docs/what-to-fix.png)
 
 - **Folders** holds what is scanned and what is left out, by path or by name pattern.
-- **Code** shows where each app's code is kept. Choose a copy under Sync to.
-- **Settings** has alerts, code homes, computers and the site's address.
+- **Code** shows where each app's code is kept. Choose a copy under Sync to. One button at the top syncs all that wait.
+- **Settings** has the places for messages, when to check and what counts as serious, the look of the site, code homes, computers and the site's address.
 
 "Not affected" marks need a reason and an end date. A marked flaw comes back when the date passes or when CISA lists it as under attack. Packages reported as malicious cannot be marked. App names belong to the folder path, so they reset if you move the folder.
 
@@ -97,11 +98,13 @@ GitHub does not create repos on push, so make an empty private one there first.
 - It will not send to a public GitHub, GitLab, Codeberg or Bitbucket repo, or to any repo that can be read over https without signing in.
 - Repos that use Git LFS are not supported yet.
 
-### Alerts
+### Messages
 
-Give Settings, Alerts a webhook address. AppGlue posts JSON there with a `title` and a `message`. For Home Assistant, make an automation with a local-only webhook trigger that passes `trigger.json.title` and `trigger.json.message` to your phone. Treat the address as a secret.
+Under Settings, Messages, add any number of places: Home Assistant, Discord, Slack, Telegram, ntfy, or any webhook that takes JSON. Each uses your own account. For each place, choose which messages it gets, send a test, or pause it. Addresses and tokens are secrets, so the site never shows them again.
 
-You get one message per change: a newly unsafe package marked Act now or Fix soon, or a flaw that has come under attack. You also hear when scans stop or checks fail for two days, and get a summary each Monday. **If no Monday message comes, something is broken**: Home Assistant answers "ok" even to a wrong webhook address.
+For Home Assistant, make an automation with a local-only webhook trigger that passes `trigger.json.title` and `trigger.json.message` to your phone.
+
+You get one message per change: a newly unsafe package marked Act now or Fix soon, or a flaw that has come under attack. You also hear when scans stop or checks fail for two days, and get a summary each week, on the day you choose. **If the weekly message does not come, something is broken**: Home Assistant answers "ok" even to a wrong webhook address.
 
 AppGlue only tells you. It never updates an app.
 
@@ -114,13 +117,13 @@ AppGlue only tells you. It never updates an app.
     appglue check                    # recheck the last inventory for new advisories
     appglue export my-app x.json     # CycloneDX file
 
-From this folder without an install, use `python -m appglue`. `check` exits with code 2 and keeps the old results if OSV cannot answer.
+`check` exits with code 2 and keeps the old results if OSV cannot answer.
 
-Settings live in the data folder: `%LOCALAPPDATA%\AppGlue`, `~/Library/Application Support/AppGlue` or `~/.local/share/appglue`; in Docker, the `data` volume. `--data` or `APPGLUE_DATA` picks another. A settings file is optional: see `appglue.example.toml`. In it, a server's `[portal]` section takes `url`, `hosts`, `check_at`, `stale_days` and `alert_url_file`, and these win over the site.
+Settings live in the data folder: `%LOCALAPPDATA%\AppGlue`, `~/Library/Application Support/AppGlue` or `~/.local/share/appglue`; in Docker, the `data` volume. `--data` or `APPGLUE_DATA` picks another. A settings file is optional: see `appglue.example.toml`. In it, a server's `[portal]` section takes `url`, `hosts`, `check_at`, `stale_days` and `alert_url_file`, and `url` and `hosts` win over the site. For the check time and the days, what you save on the site wins.
 
 `appglue collect` (scan, send, retry, log) and `appglue sync` (one visit) are for your own scheduler, in place of `helper install`.
 
-To remove AppGlue: `appglue start --at-login off` or `appglue helper remove`, then `uv tool uninstall homebrew-appglue`, then delete the data folder.
+To remove AppGlue: `appglue start --at-login off` or `appglue helper remove`, then delete the program and the data folder.
 
 ## Reading the results
 

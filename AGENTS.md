@@ -1,31 +1,27 @@
 # HomeBrew AppGlue
 
-Python 3.12+. The scanner uses the standard library only; the portal uses FastAPI, Uvicorn, Jinja and python-multipart.
-
-The same program in Rust is in `rust/`, with one source file for most of the Python ones below; test it with `cargo test` there. Both must be able to open the same data folder.
+Rust, edition 2024. One program: command line, helper and web site.
 
 ## Map
-- `appglue/readers.py`: lockfiles, manifests, installed environments -> packages
-- `appglue/inventory.py`: finds apps, merges packages, git and agent evidence
-- `appglue/match.py`: OSV, CISA KEV and EPSS lookups, ranking, upgrade choice
-- `appglue/versions.py`: version ordering
-- `appglue/config.py`, `settings.py`: appglue.toml, and the part of the settings kept on the site
-- `appglue/helper.py`: one visit: fetch settings, check approvals, scan, copy commits. `portal/near.py` runs it inside the site
-- `appglue/schedule.py`: Task Scheduler, launchd, systemd
-- `appglue/sync.py`: secret check, then push commits to a code home through a temporary bare clone
-- `appglue/report.py`, `cli.py`: text output, CycloneDX, commands
-- `appglue/portal/store.py`: SQLite, sign-in, tokens, upload checks
-- `appglue/portal/views.py`: ranking with marks, parts tree, search, fix prompts (no web code)
-- `appglue/portal/alerts.py`: daily recheck, what deserves a phone alert, stale-scan warning
-- `appglue/portal/forgejo.py`: the Forgejo setup file, and the installer behind the button
-- `compose.yaml`: all in one container. `deploy/`: Dockerfile, site-only example Compose file, `update.sh`
-- `appglue/portal/web.py`: routes and the `guard` that protects them
-- `appglue.toml` (local, git-ignored): real folders. `data/`: generated output
+- `src/readers.rs`: lockfiles, manifests, installed environments -> packages
+- `src/inventory.rs`: finds apps, merges packages, git and agent evidence
+- `src/lookup.rs`, `versions.rs`: OSV, CISA KEV and EPSS lookups, ranking, upgrade choice; version ordering
+- `src/config.rs`, `doc.rs`, `prefs.rs`: appglue.toml; each computer's settings kept on the site; the site's own settings
+- `src/helper.rs`: one visit: fetch settings, check approvals, scan, copy commits. `near.rs` runs it inside the site
+- `src/schedule.rs`: Task Scheduler, launchd, systemd
+- `src/sync.rs`: secret check, then push commits to a code home through a temporary bare clone
+- `src/store.rs`, `clean.rs`: SQLite, sign-in, tokens; upload checks
+- `src/views.rs`: ranking with marks, parts tree, search, code homes, fix prompts (no web code)
+- `src/alerts.rs`, `notify.rs`: daily recheck and what deserves a message; how each kind of place wants it
+- `src/forgejo.rs`: the Forgejo setup file, and the installer behind the button
+- `src/web.rs`, `pages.rs`: routes and the checks that protect them; `templates/` and `static/` are built into the program
+- `src/cli.rs`, `report.rs`: commands, text output, CycloneDX. `main_quiet.rs` is the Windows program without a console
+- `compose.yaml`: all in one container. `deploy/`: site-only example Compose file, `update.sh`
+- `.github/workflows/build.yml`: tests on three systems; a `v*` tag builds and publishes the release from `CHANGELOG.md`
 
 ## Verify
-    uv sync --extra portal
-    .venv\Scripts\python -m unittest
-    .venv\Scripts\python -m appglue run
+    cargo test
+    cargo run -- run
 
 ## Rules
 - Never send a package with `public: False` to any service. When unsure, it is not public.
@@ -45,5 +41,5 @@ The same program in Rust is in `rust/`, with one source file for most of the Pyt
 - AppGlue in a container never gets the Docker socket. Only when it runs directly on a computer may it call `docker`, and only to install Forgejo when the owner presses the button.
 - Forgejo's first password stays in memory until the owner has saved it. Never write it down or log it.
 - The site never shows a private key or token twice.
-- After changing dependencies: `uv lock`, then `uv export --frozen --extra portal --no-dev --no-emit-project -o requirements.txt`.
+- After changing dependencies, commit `Cargo.lock` too. Raise the version in `Cargo.toml` and add it to `CHANGELOG.md` before you tag a release.
 - No new dependencies without a strong reason. No hard-coded personal paths or hosts.

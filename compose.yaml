@@ -10,7 +10,6 @@ services:
   appglue:
     build:
       context: .
-      dockerfile: deploy/Dockerfile
       args:
         UID: "${APPGLUE_UID:-1000}"
     image: appglue:local

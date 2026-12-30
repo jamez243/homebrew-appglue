@@ -1,5 +1,6 @@
 *
-!appglue
-!deploy/Dockerfile
-!requirements.txt
-**/__pycache__
+!Cargo.toml
+!Cargo.lock
+!src
+!templates
+!static

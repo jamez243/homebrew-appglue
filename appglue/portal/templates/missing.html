@@ -1,3 +1,0 @@
-{% extends "base.html" %}{% block title %}{{ 'Not saved' if back else 'Not found' }}{% endblock %}
-{% block main %}<h1>{{ 'That was not saved' if back else what }}</h1>
-{% if back %}<p class="lead">{{ what }}</p><p>Go back in your browser to correct it. What you typed should still be there.</p>{% else %}<p class="lead"><a href="/">See all apps</a></p>{% endif %}{% endblock %}

@@ -264,7 +264,7 @@ fn agents_from_files_logs_and_settings() {
 
 #[test]
 fn settings_file() {
-    let up = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|p| p.join("appglue.example.toml").is_file()).unwrap();
+    let up = Path::new(env!("CARGO_MANIFEST_DIR"));
     assert_eq!(config::load(Some(&up.join("appglue.example.toml"))).unwrap().roots.len(), 2);
     let d = tempdir().unwrap();
     for url in ["http://x/y", "file:///x", "https://me:pw@x/y", "ext::sh", "-x"] {

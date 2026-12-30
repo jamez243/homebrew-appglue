@@ -3,7 +3,7 @@
 services:
   appglue:
     container_name: appglue
-    build: .
+    build: ./rust   # deploy/update.sh puts the code there
     image: appglue:local
     restart: unless-stopped
     ports:
